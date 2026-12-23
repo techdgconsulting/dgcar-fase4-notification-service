@@ -1,0 +1,40 @@
+openapi: 3.0.3
+info:
+  title: Notification Service - consulta interna
+  version: 0.1.0
+paths:
+  /interno/v1/notificacoes/{mensagemId}:
+    get:
+      summary: Consulta interna do processamento e envio de uma solicitação v2
+      description: Retorna estado da solicitação e estado da entrega no Notification, sem destinatário ou conteúdo. ENVIADA registra aceitação pelo entregador configurado, não leitura pelo destinatário.
+      security:
+        - serviceToken: []
+      parameters:
+        - {name: mensagemId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Estado da solicitação e da notificação correspondente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensagemId, notificacaoId, osId, statusSolicitacao, statusEntrega, tentativas, enviadaEm]
+                properties:
+                  mensagemId: {type: string, format: uuid}
+                  notificacaoId: {type: string, format: uuid}
+                  osId: {type: string, format: uuid}
+                  statusSolicitacao: {type: string, enum: [PENDENTE, SEM_CONTATO, ENCAMINHADA]}
+                  statusEntrega: {type: string, nullable: true, enum: [PENDENTE, ENVIADA, FALHOU]}
+                  tentativas: {type: integer, minimum: 0}
+                  enviadaEm: {type: string, format: date-time, nullable: true}
+        '400': {description: Identificador ou parâmetro inválido.}
+        '401': {description: Credencial interna ausente ou inválida.}
+        '404': {description: Solicitação v2 não encontrada.}
+        '405': {description: Método não permitido.}
+        '503': {description: Banco indisponível.}
+components:
+  securitySchemes:
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-DGCar-Service-Token
