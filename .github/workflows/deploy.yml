@@ -245,6 +245,10 @@ jobs:
           echo '=== Pod details (events and container states) ==='
           for pod in $(kubectl get pods -n oficina -l app.kubernetes.io/name=notification -o name); do
             kubectl describe -n oficina "$pod"
+            echo "=== Previous Notification container log: $pod ==="
+            kubectl logs -n oficina "$pod" -c notification --previous --tail=80
+            echo "=== Current Notification container log: $pod ==="
+            kubectl logs -n oficina "$pod" -c notification --tail=80
           done
           echo '=== Recent namespace events ==='
           kubectl get events -n oficina --sort-by=.lastTimestamp | tail -n 100
