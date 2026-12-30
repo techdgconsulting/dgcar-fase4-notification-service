@@ -232,3 +232,19 @@ jobs:
           kubectl rollout status "deployment/notification" -n oficina --timeout=10m
           actual="$(kubectl get deployment notification -n oficina -o jsonpath='{.spec.template.spec.containers[?(@.name=="notification")].image}')"
           test "$actual" = "$IMAGE"
+      - name: Collect rollout diagnostics on failure
+        if: ${{ failure() }}
+        run: |
+          set +e
+          echo '=== Notification deployment status ==='
+          kubectl describe deployment notification -n oficina
+          echo '=== Notification pods ==='
+          kubectl get pods -n oficina -l app.kubernetes.io/name=notification -o wide
+          echo '=== Notification ReplicaSets ==='
+          kubectl get replicasets -n oficina -l app.kubernetes.io/name=notification -o wide
+          echo '=== Pod details (events and container states) ==='
+          for pod in $(kubectl get pods -n oficina -l app.kubernetes.io/name=notification -o name); do
+            kubectl describe -n oficina "$pod"
+          done
+          echo '=== Recent namespace events ==='
+          kubectl get events -n oficina --sort-by=.lastTimestamp | tail -n 100
