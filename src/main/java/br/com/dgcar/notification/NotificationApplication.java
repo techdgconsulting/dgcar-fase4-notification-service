@@ -34,7 +34,11 @@ public final class NotificationApplication {
             var healthFinal = health;var internaFinal=interna;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> { if (healthFinal != null) healthFinal.close();if(internaFinal!=null)internaFinal.close(); try { runtime.close(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }, "notification-shutdown"));
             System.out.println("Notification: consumidor e entregador iniciados");
-        } catch (Exception e) { System.err.println("Falha ao iniciar Notification: " + e.getClass().getSimpleName()); System.exit(1); }
+        } catch (Exception e) {
+            String detalhe = e instanceof IllegalArgumentException && e.getMessage() != null ? ": " + e.getMessage() : "";
+            System.err.println("Falha ao iniciar Notification: " + e.getClass().getSimpleName() + detalhe);
+            System.exit(1);
+        }
     }
     static String obrigatoria(Map<String,String> env, String nome) {
         String valor = env.get(nome); if (valor == null || valor.isBlank()) throw new IllegalArgumentException("Configuração ausente: " + nome); return valor;
