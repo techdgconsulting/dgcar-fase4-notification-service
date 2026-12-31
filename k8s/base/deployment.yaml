@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+  labels: {app.kubernetes.io/name: notification}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: notification}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: notification}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: notification
+          image: dgcar/notification:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: health, containerPort: 8082}
+          env:
+            - {name: NOTIFICATION_HEALTH_ENABLED, value: "true"}
+            - {name: NOTIFICATION_CUSTOMER_BASE_URL, value: "http://customer:8083"}
+            - name: NOTIFICATION_JDBC_URL
+              valueFrom: {secretKeyRef: {name: notification-conexoes, key: jdbc-url}}
+            - name: NOTIFICATION_DB_USER
+              valueFrom: {secretKeyRef: {name: notification-conexoes, key: db-user}}
+            - name: NOTIFICATION_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: notification-conexoes, key: db-password}}
+            - name: NOTIFICATION_RABBIT_URI
+              valueFrom: {secretKeyRef: {name: notification-conexoes, key: rabbit-uri}}
+            - name: NOTIFICATION_CUSTOMER_TOKEN
+              valueFrom: {secretKeyRef: {name: customer-contato, key: token}}
+            - name: NOTIFICATION_SMTP_HOST
+              valueFrom: {secretKeyRef: {name: notification-smtp, key: host}}
+            - name: NOTIFICATION_SMTP_FROM
+              valueFrom: {secretKeyRef: {name: notification-smtp, key: from}}
+          startupProbe:
+            httpGet: {path: /live, port: health}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /live, port: health}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /ready, port: health}
+            periodSeconds: 5
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 192Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}

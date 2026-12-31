@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification
+spec:
+  template:
+    spec:
+      containers:
+      - name: notification
+        env:
+        - name: NOTIFICATION_INTERNAL_ENABLED
+          value: 'true'
+        - name: NOTIFICATION_INTERNAL_BIND
+          value: 0.0.0.0
+        - name: NOTIFICATION_INTERNAL_PORT
+          value: '8084'
+        - name: NOTIFICATION_INTERNAL_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: notification-interno
+              key: token
+        - name: NOTIFICATION_SMTP_USER
+          valueFrom:
+            secretKeyRef:
+              name: notification-smtp
+              key: user
+              optional: true
+        - name: NOTIFICATION_SMTP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: notification-smtp
+              key: password
+              optional: true
+        ports:
+        - name: internal
+          containerPort: 8084
+          protocol: TCP
